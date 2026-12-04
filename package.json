@@ -1,0 +1,43 @@
+{
+  "name": "@xiaohaih/pi-ask-user",
+  "version": "0.1.0",
+  "description": "为 Pi 和兼容客户端提供选择、确认和文本提问工具",
+  "type": "module",
+  "license": "MIT",
+  "publishConfig": { "access": "public" },
+  "keywords": [
+    "pi-package",
+    "pi",
+    "extension",
+    "telegram",
+    "ask-user"
+  ],
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=1.4.0 <2",
+    "typebox": "^1.3.27"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.7.0",
+    "typebox": "^1.3.27",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
