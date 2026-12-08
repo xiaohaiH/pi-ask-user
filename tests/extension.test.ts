@@ -40,6 +40,41 @@ test("注册后的工具等待 UI 回答, 返回可供模型使用的内容", as
   assert.deepEqual(JSON.parse(result.content[0].text), result.details);
 });
 
+test("注册后的工具支持一次调用多题, 单题格式仍兼容", async () => {
+  const extension = await load();
+  const tool = extension.tools.get("ask_user").definition;
+  const values = ["A", "否, 不同意"];
+  const ctx = {
+    hasUI: true,
+    sessionManager: { getSessionId: () => "multi-session" },
+    ui: { select: async () => values.shift() },
+  } as unknown as ExtensionToolContext;
+  const result = await tool.execute("call-multi", { questions: [
+    { id: "plan", question: "选哪个?", mode: "select", options: ["A", "B"] },
+    { id: "approve", question: "同意吗?", mode: "confirm" },
+  ] }, undefined, undefined, ctx);
+  assert.deepEqual(result.details, { status: "answered", answers: [
+    { id: "plan", selection: "A" }, { id: "approve", confirmed: false },
+  ] });
+  assert.deepEqual(JSON.parse(result.content[0].text), result.details);
+});
+
+test("注册后的工具支持模型传入 multiselect, 返回 selections 数组", async () => {
+  const extension = await load();
+  const tool = extension.tools.get("ask_user").definition;
+  const values = ["[ ] A", "[ ] B", "完成选择"];
+  const ctx = {
+    hasUI: true,
+    sessionManager: { getSessionId: () => "multiselect-session" },
+    ui: { select: async () => values.shift() },
+  } as unknown as ExtensionToolContext;
+  const result = await tool.execute("call-multiselect", {
+    question: "选择功能", mode: "multiselect", options: ["A", "B"],
+  }, undefined, undefined, ctx);
+  assert.deepEqual(result.details, { status: "answered", selections: ["A", "B"] });
+  assert.deepEqual(JSON.parse(result.content[0].text), result.details);
+});
+
 test("演示命令不调用模型, 输出交互结果", async () => {
   const extension = await load();
   const notices: string[] = [];

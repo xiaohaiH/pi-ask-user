@@ -51,10 +51,73 @@ test("文本保持原样, 空字符串不是取消", async () => {
   }
 });
 
-test("任一步取消不返回部分答案", async () => {
-  for (const answers of [[undefined], ["其他, 自定义输入", undefined], ["A", undefined]]) {
+test("选择或自定义正文取消不返回部分答案", async () => {
+  for (const answers of [[undefined], ["其他, 自定义输入", undefined]]) {
     const { ctx } = mock(answers);
     assert.deepEqual(await createAskService().ask("s", { ...question, allowCustom: true, askComment: true }, ctx), { status: "cancelled" });
+  }
+});
+
+test("补充说明按 Esc 或空回车提交已有答案", async () => {
+  for (const comment of [undefined, ""]) {
+    for (const [request, answers, expected] of [
+      [question, ["A", comment], { selection: "A" }],
+      [{ question: "确认?", mode: "confirm" }, ["否, 不同意", comment], { confirmed: false }],
+      [{ ...question, allowCustom: true }, ["其他, 自定义输入", "自定义正文", comment], { text: "自定义正文" }],
+      [{ question: "输入", mode: "input" }, ["正文", comment], { text: "正文" }],
+    ] as [AskRequest, (string | undefined)[], object][]) {
+      const { ctx } = mock(answers);
+      assert.deepEqual(await createAskService().ask("s", { ...request, askComment: true }, ctx), {
+        status: "answered", ...expected, ...(comment === undefined ? {} : { comment }),
+      });
+    }
+  }
+});
+
+test("纯文本正文按 Esc 仍取消", async () => {
+  const { ctx } = mock([undefined]);
+  assert.deepEqual(await createAskService().ask("s", { question: "输入", mode: "input", askComment: true }, ctx), { status: "cancelled" });
+});
+
+test("各界面获得剩余时间, 不重置总预算", async t => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const timeouts: (number | undefined)[] = [];
+  const ctx: AskContext = {
+    hasUI: true,
+    ui: {
+      async select(_title, _choices, opts) {
+        timeouts.push(opts?.timeout);
+        now = 600;
+        return "其他, 自定义输入";
+      },
+      async input(_title, _placeholder, opts) {
+        timeouts.push(opts?.timeout);
+        now += 150;
+        return "正文";
+      },
+    },
+  };
+  const result = await createAskService().ask("s", { ...question, allowCustom: true, askComment: true, timeoutMs: 10000 }, ctx);
+  assert.equal(result.status, "answered");
+  assert.deepEqual(timeouts, [10000, 9400, 9250]);
+});
+
+test("补充说明超时或外部中断不提交已有选项", async t => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  for (const abort of [false, true]) {
+    now = 0;
+    const controller = new AbortController();
+    const { ctx } = mock(["A"]);
+    ctx.ui.input = async () => {
+      if (abort) controller.abort();
+      else now = 10000;
+      return undefined;
+    };
+    assert.deepEqual(await createAskService().ask("s", { ...question, askComment: true, timeoutMs: 10000 }, ctx, controller.signal), {
+      status: abort ? "aborted" : "timed_out",
+    });
   }
 });
 
