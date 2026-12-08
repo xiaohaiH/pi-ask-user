@@ -1,6 +1,6 @@
 {
   "name": "@xiaohaih/pi-ask-user",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "为 Pi 和兼容客户端提供选择、确认和文本提问工具",
   "type": "module",
   "license": "MIT",
