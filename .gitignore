@@ -2,6 +2,8 @@ node_modules/
 *.tgz
 coverage/
 .history/
+# 代码生成辅助测试和实施计划仅在本地保留
+.local/
 .env
 .env.*
 !.env.example
