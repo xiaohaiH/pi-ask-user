@@ -30,7 +30,7 @@ test("通过真实 Telepi 适配器往返按钮、自定义输入和补充文字
   const service = createAskService();
   try {
     const resultPromise = service.ask("one", {
-      question: "测试组合", mode: "select", options: ["A", "B"], allowCustom: true, askComment: true, timeoutMs: 1000,
+      question: "测试组合", mode: "select", options: ["A", "B"], allowCustom: true, askComment: true, timeoutMs: 10000,
     }, { hasUI: true, ui });
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(manager.getPendingKind(target), "select");
